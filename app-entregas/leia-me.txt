@@ -1,0 +1,62 @@
+
+Sistema de Entregas com React Native (Expo) e Google Sheets
+Este projeto demonstra como criar um aplicativo móvel de gestão de entregas usando React Native e Expo para o frontend, e Google Sheets como um backend simples e eficiente para o armazenamento de dados.
+
+A solução é ideal para pequenos negócios ou projetos-piloto que precisam de uma forma rápida e sem custo de gerenciar dados online, sem a complexidade de um banco de dados tradicional.
+
+Como Funciona a Arquitetura
+A arquitetura do projeto é dividida em três partes principais:
+
+Google Sheets: Funciona como o nosso banco de dados. Uma planilha armazena todas as informações sobre as entregas, como ID, status, cliente, endereço e valores.
+
+Google Apps Script: Atua como uma API simples. É um script que roda nos servidores do Google e tem duas funções principais:
+
+GET: Permite que o aplicativo leia todos os dados da planilha. Ele formata os dados da planilha como um JSON, facilitando o uso no aplicativo.
+
+POST: Permite que o aplicativo atualize os dados. Ao receber uma requisição do app, o script busca o ID da entrega na planilha e atualiza as informações (por exemplo, "Status" e "Pago").
+
+Aplicativo React Native (Expo): É a interface do usuário.
+
+Ele usa a API fetch ou uma biblioteca como Axios para se comunicar com o script do Google Apps Script.
+
+Ele baixa a lista de entregas ao iniciar e exibe-a em uma FlatList.
+
+O aplicativo permite que o usuário edite o status e as informações de pagamento de uma entrega. Ao salvar, ele envia uma requisição POST com os dados atualizados para o Google Apps Script.
+
+Sincronização Offline: Para garantir o funcionamento sem internet, o aplicativo armazena uma cópia dos dados localmente usando AsyncStorage. As alterações feitas offline são salvas em uma fila e enviadas ao Google Sheets automaticamente quando a conexão é restabelecida.
+
+Estrutura do Projeto
+Planilha do Google Sheets: Configure uma planilha com cabeçalhos de colunas que correspondam aos dados que você usará (ex: ID_Entrega, Nome_Cliente, Status, Pago, etc.). A primeira linha deve conter os cabeçalhos exatamente como no seu código.
+
+Script do Google Apps Script: O script (disponível no repositório) deve ser copiado e colado em um novo projeto de script na sua planilha. Lembre-se de substituir o SPREADSHEET_ID e o SHEET_NAME pelas informações da sua planilha.
+
+Publicação: Publique o script como um "Web App" para obter uma URL de execução. Essa URL será usada no seu aplicativo para as requisições.
+
+Aplicativo React Native: O código do aplicativo, construído com Expo, contém toda a lógica de frontend, gerenciamento de estado e comunicação com a API.
+
+Dependências: O projeto utiliza axios para requisições HTTP e @react-native-async-storage/async-storage para armazenamento local.
+
+Variáveis de Ambiente: As URLs para o script e para a planilha devem ser inseridas no arquivo de configuração (ou diretamente no código, para projetos simples).
+
+Como Rodar o Projeto
+Clone este repositório.
+
+Instale as dependências: npm install ou yarn.
+
+Inicie o projeto Expo: npm start ou yarn start.
+
+Use o aplicativo Expo no seu celular para escanear o código QR e visualizar o projeto.
+
+Vantagens dessa Abordagem
+Rápido de Implementar: Não há necessidade de configurar um servidor ou banco de dados complexo.
+
+Baixo Custo: O Google Apps Script e o Google Sheets são gratuitos para a maioria dos casos de uso.
+
+Acessível: Qualquer pessoa com uma conta do Google pode gerenciar os dados da planilha.
+
+Limitações
+Escalabilidade: Para um grande número de usuários ou dados, o desempenho pode ser um problema.
+
+Segurança: Requer cuidados para não expor a chave de API no código do app.
+
+Funcionalidades: Não substitui um banco de dados real com consultas complexas e relações entre tabelas.

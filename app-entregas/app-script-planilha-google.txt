@@ -1,0 +1,88 @@
+const SPREADSHEET_ID = 'SUA_PLANILHA_ID_AQUI'; 
+const SHEET_NAME = 'NOME_DA_SUA_ABA_AQUI'; // 
+
+function doGet(e) {
+  Logger.log("doGet executado. Este script aceita requisições POST.");
+  return ContentService.createTextOutput("Este script aceita requisições POST para atualizar a planilha.")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const data = sheet.getDataRange().getValues();
+
+    const requestData = JSON.parse(e.postData.contents);
+    Logger.log("Dados recebidos na requisição POST: " + JSON.stringify(requestData));
+
+    const deliveryId = requestData.ID_Entrega;
+    const newStatus = requestData.Status;
+    const newPaid = requestData.Pago;
+    const newPaymentMethod = requestData.Meio_Pagamento;
+    const newValor = requestData.Valor;
+
+    const idColIndex = headers.indexOf('ID_Entrega');
+    if (idColIndex === -1) {
+      Logger.log("ERRO: Coluna 'ID_Entrega' não encontrada nos cabeçalhos.");
+      throw new Error("Coluna 'ID_Entrega' não encontrada na planilha.");
+    }
+    Logger.log("Índice da coluna ID_Entrega: " + idColIndex);
+
+    let rowFound = false;
+    for (let i = 1; i < data.length; i++) {
+      Logger.log(`Verificando linha ${i + 1}. ID na planilha: ${data[i][idColIndex]}, ID recebido: ${deliveryId}`);
+      if (data[i][idColIndex] == deliveryId) {
+        Logger.log("Entrega encontrada na linha: " + (i + 1));
+
+        const statusColIndex = headers.indexOf('Status');
+        const paidColIndex = headers.indexOf('Pago');
+        const paymentMethodColIndex = headers.indexOf('Meio_Pagamento');
+        const valorColIndex = headers.indexOf('Valor');
+
+        if (statusColIndex !== -1) {
+          sheet.getRange(i + 1, statusColIndex + 1).setValue(newStatus);
+          Logger.log(`Atualizado Status para '${newStatus}' na linha ${i + 1}`);
+        }
+        if (paidColIndex !== -1) {
+          sheet.getRange(i + 1, paidColIndex + 1).setValue(newPaid);
+          Logger.log(`Atualizado Pago para '${newPaid}' na linha ${i + 1}`);
+        }
+        if (paymentMethodColIndex !== -1) {
+          sheet.getRange(i + 1, paymentMethodColIndex + 1).setValue(newPaymentMethod);
+          Logger.log(`Atualizado Meio_Pagamento para '${newPaymentMethod}' na linha ${i + 1}`);
+        }
+        if (valorColIndex !== -1) {
+          sheet.getRange(i + 1, valorColIndex + 1).setValue(newValor);
+          Logger.log(`Atualizado Valor para '${newValor}' na linha ${i + 1}`);
+        } else {
+          Logger.log("AVISO: Coluna 'Valor' não encontrada para atualização.");
+        }
+
+        rowFound = true;
+        break;
+      }
+    }
+
+    if (rowFound) {
+      Logger.log("Script finalizado: Entrega atualizada com sucesso.");
+      return ContentService.createTextOutput(JSON.stringify({ success: true, message: "Entrega atualizada com sucesso!" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } else {
+      Logger.log("Script finalizado: ID da entrega não encontrado para atualização.");
+      return ContentService.createTextOutput(JSON.stringify({ success: false, message: "ID da entrega não encontrado." }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+  } catch (error) {
+    Logger.log("ERRO FATAL no script: " + error.message);
+    return ContentService.createTextOutput(JSON.stringify({ success: false, message: error.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+    Logger.log("Bloqueio liberado.");
+  }
+}
